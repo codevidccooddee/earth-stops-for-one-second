@@ -20,15 +20,16 @@ export function buildShots(E) {
   // 01 — Sunrise rim and a deliberate, slowly turning Earth.
   { const at=cut(0), g=space.globe; g.root.position.set(0,0,-6.7);
     add({id:'S01',at,note:'Earth turns in space; equatorial question on screen',draw(lt,d,t,blit){
-      g.root.rotation.y = -0.18 + lt*.22;
+      g.root.rotation.y = -0.18 + Math.min(lt,2.6)*.22;
       cam.position.set(0,0.2,4.2); render(space.scene,V(0,0,-6.7),blit,{bloom:.38});
       fadeText('WHAT IF EARTH STOPPED?',540,350,.9,'#FFFDF7',54);
     }}); cue(at,'whoosh'); }
   // 02 — The clock's second hand stops; Earth remains still behind it.
   { const at=cut(1), h=clock.hand;
     add({id:'S02',at,note:'Clock second hand: approach, pause, restart',draw(lt,d,t,blit){
-      const freeze=clamp((lt-.75)/.22), resume=clamp((lt-1.9)/.35);
-      h.rotation.z = -lt*2.05*(1-freeze) - (lt-1.9)*2.05*resume;
+      // A visible 1.0-second pause, with continuous hand position at both edges.
+      h.rotation.z = lt < .8 ? -lt*1.6 : lt < 1.8 ? -1.28 : -1.28-(lt-1.8)*1.6;
+      const freeze=clamp((lt-.8)/.18), resume=clamp((lt-1.8)/.3);
       cam.position.set(0,.25,4.7); render(clock.scene,V(0,0,0),blit,{bloom:.28});
       pill(freeze>.55&&resume<.2?'1 SECOND':'',540,340,freeze>.55&&resume<.2?1:0,'#FFD27A','rgba(5,10,18,.8)',78);
     }}); cue(at+.1,'tock'); cue(at+1.05,'thud',{gain:.45}); cue(at+2.1,'whoosh'); }
@@ -57,7 +58,7 @@ export function buildShots(E) {
   // 06 — Relative wind and debris cues, expressed as a single translating wind field.
   { const at=cut(5), wg=city.windGroup;
     add({id:'S06',at,note:'Relative wind over a city; fixed buildings, moving air streaks',draw(lt,d,t,blit){
-      wg.position.x = -5.2*clamp(lt/Math.max(d,.01)); cam.position.set(-.2,2.35,8.7);render(city.scene,V(0,2,0),blit,{bloom:.22});
+      city.car.position.x = -5.7 + 11.2*clamp(lt/Math.max(d,.01)); cam.position.set(-.2,2.35,8.7);render(city.scene,V(0,2,0),blit,{bloom:.22});
       pill('MOMENTUM DOES NOT VANISH',540,350,.72,'#FFFDF7');
     }}); cue(at,'whoosh',{dur:2.1}); cue(at+Math.max(.4,d*.56),'thud',{gain:.55}); }
   // 07 — Coastal water moves inland as one coherent surge; no global wall of water claim.

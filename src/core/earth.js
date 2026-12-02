@@ -49,7 +49,7 @@ function makeEarth() {
   const earth = new THREE.Mesh(new THREE.SphereGeometry(2, 96, 64), new THREE.MeshStandardMaterial({ map, roughness: .88, metalness: .02 })); earth.castShadow = earth.receiveShadow = true; root.add(earth);
   const cloudShell = new THREE.Mesh(new THREE.SphereGeometry(2.025, 96, 64), new THREE.MeshStandardMaterial({ map: clouds, transparent: true, opacity: .36, depthWrite: false, roughness: 1 })); root.add(cloudShell);
   const atmo = new THREE.Mesh(new THREE.SphereGeometry(2.10, 80, 56), new THREE.MeshBasicMaterial({ color: '#43bfff', transparent: true, opacity: .11, side: THREE.BackSide, blending: THREE.AdditiveBlending })); root.add(atmo);
-  const equator = new THREE.Mesh(new THREE.TorusGeometry(2.015, .012, 8, 160), new THREE.MeshBasicMaterial({ color: '#8de5ff', transparent: true, opacity: .0 })); equator.rotation.x = Math.PI / 2; root.add(equator);
+  const equator = new THREE.Mesh(new THREE.TorusGeometry(2.015, .012, 8, 160), new THREE.MeshBasicMaterial({ color: '#8de5ff', transparent: true, opacity: .56 })); equator.rotation.x = Math.PI / 2; root.add(equator);
   const axis = new THREE.Group();
   const axisLine = new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,5.1,10), new THREE.MeshBasicMaterial({ color: '#b6d5ff', transparent:true, opacity:.28 })); axisLine.rotation.z = Math.PI / 2; axis.add(axisLine); axis.rotation.z = Math.PI / 2; root.add(axis);
   return { root, earth, cloudShell, atmosphere: atmo, equator, axis };
