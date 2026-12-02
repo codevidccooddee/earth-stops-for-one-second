@@ -1,0 +1,31 @@
+name: Cached FFmpeg toolchain
+description: Restore a checksum-pinned static FFmpeg build from the GitHub Actions cache
+runs:
+  using: composite
+  steps:
+    - name: Restore FFmpeg bundle
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: .ci/ffmpeg
+        key: ffmpeg-n9.1-linux64-gpl-sha256-c166695cbc22fb2ddae6341f56d093d1009f8adac24edf41486b1d18f84d76ef
+    - name: Fetch and verify FFmpeg once on cache miss
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p .ci/ffmpeg
+        archive="$RUNNER_TEMP/ffmpeg-n9.1-linux64-gpl.tar.xz"
+        curl --fail --location --retry 3 --retry-delay 2 \
+          https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz \
+          --output "$archive"
+        echo "c166695cbc22fb2ddae6341f56d093d1009f8adac24edf41486b1d18f84d76ef  $archive" | sha256sum --check --status
+        tar -xJf "$archive" --strip-components=1 -C .ci/ffmpeg
+    - name: Add cached FFmpeg to PATH
+      shell: bash
+      run: echo "$GITHUB_WORKSPACE/.ci/ffmpeg/bin" >> "$GITHUB_PATH"
+    - name: Confirm FFmpeg and H.264 encoder
+      shell: bash
+      run: |
+        ffmpeg -version | head -n 1
+        ffmpeg -hide_banner -encoders | grep -q 'libx264'

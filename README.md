@@ -22,3 +22,5 @@ Sources: NASA [Earth rotation explainer](https://imagine.gsfc.nasa.gov/ask_astro
 Every push runs a clean Linux CI build: Kokoro narration, Whisper word alignment, exact 70-second timing, procedural audio mix, contact sheet capture, and five parallel scene/runtime audit shards. The review artifact is uploaded only when all five shards pass. The `Render full video` workflow dispatch option then launches five parallel software-render workers (336 frames each), joins them, muxes the sound, verifies the master with `ffprobe`, and uploads the final H.264/AAC file. No local GPU or local video render is required.
 
 The CI rendering uses GitHub-hosted CPU/SwiftShader. It keeps the full output dimensions and quality settings; no intermediate downscaled preview is used for the final segments.
+
+CI caches the ready-to-run Python venv, speech models, and a checksum-verified static FFmpeg 9.1 bundle. FFmpeg is fetched on a cache miss and reused by later GitHub jobs and runs, so the workflow does not apt-install it for each render worker.
