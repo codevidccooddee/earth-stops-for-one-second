@@ -31,7 +31,7 @@
     },
     {
       "text": "In one second, that motion covers about four hundred sixty meters at the equator. That is not a survival prediction.",
-      "caps": "In one *second, | that motion covers about four hundred sixty *meters | at the *equator. | No survival *prediction."
+      "caps": "In one *second, | that motion covers about four hundred sixty *meters | at the *equator. | That is not a survival *prediction."
     },
     {
       "text": "Air would slam past the surface. Cars and loose debris keep moving; buildings take extreme stress.",
@@ -39,7 +39,7 @@
     },
     {
       "text": "Water resists, too. Some coasts and basins could surge, but no single wave would cross every continent.",
-      "caps": "Water resists, *too. | Some coasts and basins could *surge, | but no single wave crosses every *continent."
+      "caps": "Water resists, *too. | Some coasts and basins could *surge, | but no single wave would cross every *continent."
     },
     {
       "text": "Then Earth starts again. Oceans and atmosphere still carry momentum. Restarting is no reset.",
@@ -51,7 +51,7 @@
     },
     {
       "text": "This is physics pushed beyond reality, not a forecast. Our world feels still because Earth keeps turning.",
-      "caps": "Physics pushed beyond *reality, | not a *forecast. | Our world feels still because Earth keeps *turning."
+      "caps": "This is *physics | pushed beyond *reality, | not a *forecast. | Our world feels still because Earth keeps *turning."
     }
   ]
 }
