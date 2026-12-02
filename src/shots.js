@@ -56,13 +56,13 @@ export function buildShots(E) {
       pill('≈ 460 METRES IN ONE SECOND',540,360,.78,'#FFD27A');
     }}); cue(at+.2,'slide',{dur:1.2,gain:.55}); }
   // 06 — Relative wind and debris cues, expressed as a single translating wind field.
-  { const at=cut(5), wg=city.windGroup;
+  { const at=cut(5), d=cut(6)-cut(5);
     add({id:'S06',at,note:'Relative wind over a city; fixed buildings, moving air streaks',draw(lt,d,t,blit){
       city.car.position.x = -5.7 + 11.2*clamp(lt/Math.max(d,.01)); cam.position.set(-.2,2.35,8.7);render(city.scene,V(0,2,0),blit,{bloom:.22});
       pill('MOMENTUM DOES NOT VANISH',540,350,.72,'#FFFDF7');
     }}); cue(at,'whoosh',{dur:2.1}); cue(at+Math.max(.4,d*.56),'thud',{gain:.55}); }
   // 07 — Coastal water moves inland as one coherent surge; no global wall of water claim.
-  { const at=cut(6), {surge}=coast;
+  { const at=cut(6), d=cut(7)-cut(6), {surge}=coast;
     add({id:'S07',at,note:'Regional coast surge: wave advances toward town',draw(lt,d,t,blit){
       const k=eo(clamp(lt/Math.max(d,.01)));surge.position.z=-2.5+8.2*k;
       cam.position.set(0,4.8,15);render(coast.scene,V(0,1.4,-5),blit,{bloom:.3});
