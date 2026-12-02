@@ -46,13 +46,25 @@ jobs:
         with:
           chrome-version: "157.0.8103.50"
           install-dependencies: true
+      - name: Restore the prepared Python environment
+        id: python-env
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.ci/faceless-home/venv
+          key: faceless-python-${{ runner.os }}-py311-${{ hashFiles('requirements-ci.txt') }}
       - name: Install FFmpeg and Python dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes ffmpeg
+          fi
           mkdir -p "$FACELESS_HOME"
-          python -m venv "$FACELESS_HOME/venv"
-          "$FACELESS_HOME/venv/bin/python" -m pip install --disable-pip-version-check -r requirements-ci.txt
+          if [ ! -x "$FACELESS_HOME/venv/bin/python" ]; then
+            python -m venv "$FACELESS_HOME/venv"
+            "$FACELESS_HOME/venv/bin/python" -m pip install --disable-pip-version-check -r requirements-ci.txt
+          else
+            echo "Restored pinned Python environment from Actions cache"
+          fi
       - name: Cache local voice and Whisper models
         uses: actions/cache@v4
         with:
@@ -196,7 +208,11 @@ jobs:
           name: earth-review-${{ github.run_id }}
           path: .
       - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes ffmpeg
+          fi
       - name: Render this exact frame interval through SwiftShader
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
@@ -235,7 +251,11 @@ jobs:
           name: earth-review-${{ github.run_id }}
           path: .
       - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install --yes ffmpeg
+          fi
       - name: Join five frame-exact segments, mux sound, verify master
         run: |
           set -euo pipefail
