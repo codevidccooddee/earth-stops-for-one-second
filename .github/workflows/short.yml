@@ -276,6 +276,8 @@ jobs:
           assert abs(float(d['format']['duration'])-70) < .08, d['format']['duration']
           print('MASTER VERIFIED · H.264/AAC · 1080x1920 · 24fps · 1,680 frames · 70.00s')
           PY
+      - name: Create posters and metadata from the master
+        run: python3 tools/posters.py renders/earth-stopped-for-one-second.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: earth-final-master-${{ github.run_id }}
@@ -283,6 +285,9 @@ jobs:
           path: |
             renders/earth-stopped-for-one-second.mp4
             renders/ffprobe.json
+            renders/*thumb*.jpg
+            renders/*cover*.jpg
+            renders/*metadata.md
             review/contact-sheet.jpg
             checks/
             README.md
