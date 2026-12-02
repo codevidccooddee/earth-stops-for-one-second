@@ -1,0 +1,268 @@
+name: Earth stopped short · CI review and render
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      render_video:
+        description: Render the approved 70-second master after all five CI reviews pass
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: earth-stop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FACELESS_HOME: ${{ github.workspace }}/.ci/faceless-home
+  HF_HOME: ${{ github.workspace }}/.ci/huggingface
+  FS_WHISPER_THREADS: "4"
+  FPS: "24"
+  FACELESS_GL: software
+
+jobs:
+  prepare:
+    name: Voice, word timing, sound mix, and scene boot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: "157.0.8103.50"
+          install-dependencies: true
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          mkdir -p "$FACELESS_HOME"
+          python -m venv "$FACELESS_HOME/venv"
+          "$FACELESS_HOME/venv/bin/python" -m pip install --disable-pip-version-check -r requirements-ci.txt
+      - name: Cache local voice and Whisper models
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ github.workspace }}/.ci/faceless-home/kokoro
+            ${{ github.workspace }}/.ci/huggingface/hub
+          key: earth-short-speech-${{ runner.os }}-kokoro1-whispersmall
+      - name: Download or reuse local models
+        run: |
+          "$FACELESS_HOME/venv/bin/python" tools/voice.py --download
+          "$FACELESS_HOME/venv/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('small.en', device='cpu', compute_type='int8', cpu_threads=4)"
+      - name: Generate voice, word timings, exact runtime, sound cues, and mix
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          "$FACELESS_HOME/venv/bin/python" tools/voice.py . 2>&1 | tee review/voice.txt
+          "$FACELESS_HOME/venv/bin/python" tools/words.py . 2>&1 | tee review/words.txt
+          "$FACELESS_HOME/venv/bin/python" tools/lock_duration.py . 2>&1 | tee review/runtime.txt
+          node tools/capture.mjs cues 2>&1 | tee review/cues.txt
+          "$FACELESS_HOME/venv/bin/python" tools/mix.py . 2>&1 | tee review/mix.txt
+          "$FACELESS_HOME/venv/bin/python" - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          p=Path('data/lines.json'); d=json.loads(p.read_text())
+          assert d['duration'] == 70.0, d['duration']
+          assert len(d['lines']) == 10, len(d['lines'])
+          v=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','json','data/narration.wav']))['format']['duration']
+          assert abs(float(v)-70) < .03, v
+          print(f"SPEC OK · 10 timed scenes · narration {float(v):.3f}s · 24fps target · 1,680 frames")
+          PY
+      - name: Capture first visual review sheet
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node tools/capture.mjs sheet review/contact-sheet.jpg 0.5 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earth-prepared-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            data/
+            review/
+
+  scene-review:
+    name: CI visual/runtime audit ${{ matrix.worker }} of 5
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        worker: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: "157.0.8103.50"
+          install-dependencies: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-prepared-${{ github.run_id }}
+          path: .
+      - name: Audit assigned timeline frames
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          CAPTURE_CHECK_SHARDS: "5"
+          CAPTURE_CHECK_SHARD_INDEX: ${{ matrix.worker }}
+        run: |
+          set -euo pipefail
+          mkdir -p review
+          node tools/capture.mjs check 2>&1 | tee "review/check-${{ matrix.worker }}.txt"
+          grep -q "CHECK SHARD: $(( ${{ matrix.worker }} + 1 ))/5" "review/check-${{ matrix.worker }}.txt"
+          grep -q "CHECK OK" "review/check-${{ matrix.worker }}.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earth-check-${{ github.run_id }}-${{ matrix.worker }}
+          if-no-files-found: error
+          path: review/check-${{ matrix.worker }}.txt
+
+  review-package:
+    name: Verify and publish review artifact
+    needs: [prepare, scene-review]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-prepared-${{ github.run_id }}
+          path: review-package
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: earth-check-${{ github.run_id }}-*
+          path: review-package/checks
+      - name: Require all five clean checks and review frames
+        run: |
+          set -euo pipefail
+          for worker in 0 1 2 3 4; do
+            report="review-package/checks/earth-check-${GITHUB_RUN_ID}-${worker}/check-${worker}.txt"
+            grep -q "CHECK SHARD: $((worker + 1))/5" "$report"
+            grep -q "CHECK OK" "$report"
+          done
+          test -s review-package/review/contact-sheet.jpg
+          test -s review-package/data/narration.wav
+          test -s review-package/data/mix.wav
+          test -s review-package/data/words.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earth-review-${{ github.run_id }}
+          if-no-files-found: error
+          path: review-package/
+
+  render-chunks:
+    name: Render 336 frames · worker ${{ matrix.worker }} of 5
+    if: github.event_name == 'workflow_dispatch' && inputs.render_video
+    needs: review-package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        worker: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: "157.0.8103.50"
+          install-dependencies: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-review-${{ github.run_id }}
+          path: .
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - name: Render this exact frame interval through SwiftShader
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+          FACELESS_GL: software
+        run: |
+          set -euo pipefail
+          worker=${{ matrix.worker }}
+          start_frame=$((worker * 336))
+          end_frame=$(((worker + 1) * 336))
+          start=$(awk -v f="$start_frame" 'BEGIN { printf "%.9f", f/24 }')
+          end=$(awk -v f="$end_frame" 'BEGIN { printf "%.9f", f/24 }')
+          echo "Frames ${start_frame}–$((end_frame-1)); ${start}s–${end}s"
+          node tools/capture.mjs video "renders/chunk-${worker}.mp4" "$start" "$end" --video-only
+          frames=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "renders/chunk-${worker}.mp4")
+          test "$frames" = 336
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earth-video-chunk-${{ github.run_id }}-${{ matrix.worker }}
+          if-no-files-found: error
+          path: renders/chunk-${{ matrix.worker }}.mp4
+
+  assemble-master:
+    name: Assemble and verify the 70-second master
+    if: github.event_name == 'workflow_dispatch' && inputs.render_video
+    needs: render-chunks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: earth-video-chunk-${{ github.run_id }}-*
+          path: chunks
+      - uses: actions/download-artifact@v4
+        with:
+          name: earth-review-${{ github.run_id }}
+          path: .
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+      - name: Join five frame-exact segments, mux sound, verify master
+        run: |
+          set -euo pipefail
+          mkdir -p renders
+          for i in 0 1 2 3 4; do
+            test -s "chunks/earth-video-chunk-${GITHUB_RUN_ID}-${i}/chunk-${i}.mp4"
+            printf "file '%s'\n" "$PWD/chunks/earth-video-chunk-${GITHUB_RUN_ID}-${i}/chunk-${i}.mp4" >> chunks.txt
+          done
+          ffmpeg -v error -y -f concat -safe 0 -i chunks.txt -c copy renders/video-only.mp4
+          ffmpeg -v error -y -i renders/video-only.mp4 -i data/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart renders/earth-stopped-for-one-second.mp4
+          ffprobe -v error -count_frames -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames,sample_rate -show_entries format=duration,size -of json renders/earth-stopped-for-one-second.mp4 > renders/ffprobe.json
+          cat renders/ffprobe.json
+          python3 - <<'PY'
+          import json
+          d=json.load(open('renders/ffprobe.json')); v=next(s for s in d['streams'] if s['codec_type']=='video'); a=next(s for s in d['streams'] if s['codec_type']=='audio')
+          assert (v['width'],v['height'],v['r_frame_rate'],int(v['nb_read_frames'])) == (1080,1920,'24/1',1680), v
+          assert a['sample_rate']=='48000', a
+          assert abs(float(d['format']['duration'])-70) < .08, d['format']['duration']
+          print('MASTER VERIFIED · H.264/AAC · 1080x1920 · 24fps · 1,680 frames · 70.00s')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earth-final-master-${{ github.run_id }}
+          if-no-files-found: error
+          path: |
+            renders/earth-stopped-for-one-second.mp4
+            renders/ffprobe.json
+            review/contact-sheet.jpg
+            checks/
+            README.md

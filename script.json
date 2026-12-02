@@ -1,0 +1,57 @@
+{
+  "title": "What If Earth Stopped Spinning for Just One Second?",
+  "voice": "bm_george",
+  "speed": 0.95,
+  "lead": 0.25,
+  "outro": 0.65,
+  "gap": 0.18,
+  "music": "tension",
+  "sources": [
+    "NASA Imagine the Universe — Earth's equatorial circumference, sidereal rotation period, and surface speed varying with cosine of latitude: https://imagine.gsfc.nasa.gov/ask_astro/earth.html",
+    "NASA/NSSDC Earth Fact Sheet — sidereal rotation period (23.9345 hours) and equatorial radius: https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+    "NASA GSFC Stargazers — an abrupt change in Earth's rotation requires an enormous transfer of energy and angular momentum; the scenario needs a hypothetical 'miracle': https://spdf.gsfc.nasa.gov/pub/documents/archived_websites/pwg.gsfc.nasa.gov/stargaze/StarFAQ10.htm",
+    "NOAA JetStream — Earth's rotation shapes atmospheric circulation through the Coriolis effect: https://www.noaa.gov/jetstream/global/global-atmospheric-circulations"
+  ],
+  "lines": [
+    {
+      "text": "What if Earth stopped spinning for just one second? Imagine waking tomorrow to a planet suddenly frozen beneath you.",
+      "caps": "What if *Earth | stopped *spinning | for just one *second? | Imagine *waking | to a planet *frozen | beneath *you."
+    },
+    {
+      "text": "Not slowing. Not reversing. Completely stopped. But this thought experiment needs a magic force: no known process can halt Earth's spin instantly.",
+      "caps": "Not *slowing. | Not *reversing. | Completely *stopped. | This needs a *magic force: | no known process can *halt | Earth's spin *instantly."
+    },
+    {
+      "text": "At the equator, the ground moves east at roughly one thousand six hundred seventy kilometers per hour. At your latitude, less.",
+      "caps": "At the *equator, | the ground moves *east | roughly *one thousand | six hundred seventy *kilometers | per *hour. | At your latitude, *less."
+    },
+    {
+      "text": "If solid Earth stopped, you, the air, and the oceans would keep their momentum. They don't get the same memo.",
+      "caps": "If solid Earth *stopped, | you, the air, and the *oceans | would keep their *momentum. | They don't get the same *memo."
+    },
+    {
+      "text": "During that pause, air and loose objects would travel about four hundred sixty meters relative to the halted ground at the equator.",
+      "caps": "During that *pause, | air and loose objects *travel | about four hundred *sixty | meters relative to the halted *ground | at the *equator."
+    },
+    {
+      "text": "That mismatch means violent relative winds. Cars and debris keep moving; buildings face extreme forces where they meet the ground.",
+      "caps": "That mismatch means *violent | relative *winds. | Cars and debris keep *moving; | buildings face extreme *forces | where they meet the *ground."
+    },
+    {
+      "text": "Water also resists the stop. Coastal and basin surges could be devastating, but not one uniform tsunami crossing every continent.",
+      "caps": "Water also resists the *stop. | Coastal and basin *surges | could be *devastating, | but not one uniform *tsunami | crossing every *continent."
+    },
+    {
+      "text": "Then Earth spins again. The air and water still carry momentum; restarting isn't a clean reset for waves or wind.",
+      "caps": "Then Earth spins *again. | The air and water still carry *momentum; | restarting isn't a clean *reset | for waves or *wind."
+    },
+    {
+      "text": "No one can calculate a trustworthy death toll here: the physics of stopping and restarting Earth are unspecified.",
+      "caps": "No one can calculate a trustworthy *death toll | the physics of stopping and *restarting | Earth are *unspecified."
+    },
+    {
+      "text": "So this is a thought experiment, not a forecast. The planet's steady motion is why our world feels still.",
+      "caps": "So this is a thought *experiment, | not a *forecast. | The planet's steady motion | is why our world feels *still."
+    }
+  ]
+}
