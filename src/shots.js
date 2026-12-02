@@ -64,8 +64,8 @@ export function buildShots(E) {
   // 07 — Coastal water moves inland as one coherent surge; no global wall of water claim.
   { const at=cut(6), d=cut(7)-cut(6), {surge}=coast;
     add({id:'S07',at,note:'Regional coast surge: wave advances toward town',draw(lt,d,t,blit){
-      const k=eo(clamp(lt/Math.max(d,.01)));surge.position.z=-2.5+8.2*k;
-      cam.position.set(0,4.8,15);render(coast.scene,V(0,1.4,-5),blit,{bloom:.3});
+      const k=eo(clamp(lt/Math.max(d,.01)));surge.position.z=-17+10.5*k;
+      cam.position.set(0,6.5,15);render(coast.scene,V(0,1.5,-7),blit,{bloom:.3});
       pill('REGIONAL SURGES',540,350,.9,'#FFFDF7');
     }}); cue(at,'slide',{dur:Math.min(2.1,d),gain:.8}); cue(at+Math.max(.5,d*.72),'slam',{gain:.5}); }
   // 08 — Earth's rotation resumes; the camera remains fixed on the globe.

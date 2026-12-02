@@ -25,10 +25,15 @@ function landTexture() {
     g.beginPath(); poly.forEach(([x,y],i) => { const px=x*c.width, py=y*c.height; if (!i) g.moveTo(px,py); else g.lineTo(px,py); }); g.closePath();
     g.fillStyle = col; g.fill(); g.lineWidth = 10; g.strokeStyle = 'rgba(156,190,131,.22)'; g.stroke();
   }
-  for (let i = 0; i < 7200; i++) {
+  const inside = (x,y,poly) => { let hit=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++) { const [xi,yi]=poly[i],[xj,yj]=poly[j]; if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi+1e-8)+xi)) hit=!hit; } return hit; };
+  for (let i = 0; i < 24000; i++) {
     const x = seeded(i + 1600) * c.width, y = seeded(i + 8500) * c.height;
-    const landish = continents.some((poly) => poly.some(([px,py]) => Math.abs(x/c.width-px) < .035 && Math.abs(y/c.height-py) < .035));
-    if (landish && y > c.height * .16 && y < c.height * .82) { g.fillStyle = `rgba(${80 + Math.round(seeded(i)*90)},${90 + Math.round(seeded(i+1)*80)},${50 + Math.round(seeded(i+2)*35)},.12)`; g.fillRect(x,y,2+seeded(i+3)*7,1+seeded(i+4)*3); }
+    const landish = continents.some((poly) => inside(x/c.width,y/c.height,poly));
+    if (landish) {
+      const dark=seeded(i+22)<.52, a=.035+seeded(i+23)*.13;
+      g.fillStyle=dark?`rgba(28,47,36,${a})`:`rgba(194,183,112,${a*.72})`;
+      g.beginPath();g.ellipse(x,y,2+seeded(i+3)*11,1+seeded(i+4)*5,seeded(i+5)*Math.PI,0,Math.PI*2);g.fill();
+    }
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -87,7 +92,7 @@ export function createClock(E) {
   group.add(marks);
   const hand = new THREE.Group(); group.add(hand);
   const handMat = new THREE.MeshStandardMaterial({ color:'#ffb84a', metalness:.45, roughness:.28, emissive:'#a94b08', emissiveIntensity:.22 });
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(.035,.83,.028),handMat); arm.position.y=.42; hand.add(arm);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(.035,.83,.028),handMat); arm.position.set(0,.42,.08); hand.add(arm);
   const hub = new THREE.Mesh(new THREE.SphereGeometry(.075,24,16),new THREE.MeshStandardMaterial({ color:'#fff0cf',metalness:.5,roughness:.22 })); hub.position.z=.04; hand.add(hub);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.48,.008,8,120),new THREE.MeshBasicMaterial({color:'#4e9fd1',transparent:true,opacity:.65})); group.add(ring);
   return { scene, globe, group, hand };
